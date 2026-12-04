@@ -253,6 +253,7 @@ class PMPro_MailerLite_API {
 	 * Get a subscriber by ID or email address.
 	 *
 	 * @since TBD
+	 * @access public
 	 *
 	 * @param string $id_or_email Subscriber ID or email address.
 	 * @return array|WP_Error Response data, or WP_Error (status 404 if not found).
