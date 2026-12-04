@@ -248,4 +248,16 @@ class PMPro_MailerLite_API {
 	public function upsert_subscriber( $subscriber_data ) {
 		return $this->request( '/subscribers', 'POST', $subscriber_data );
 	}
+
+	/**
+	 * Get a subscriber by ID or email address.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $id_or_email Subscriber ID or email address.
+	 * @return array|WP_Error Response data, or WP_Error (status 404 if not found).
+	 */
+	public function get_subscriber( $id_or_email ) {
+		return $this->request( '/subscribers/' . rawurlencode( $id_or_email ), 'GET' );
+	}
 }

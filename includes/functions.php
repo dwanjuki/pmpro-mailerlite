@@ -116,12 +116,40 @@ function pmpromailerlite_sync_subscriber_for_user( $user_id, $update_groups = tr
 	$log  = "Updating subscriber for user ID {$user_id} (email: {$user->user_email}). ";
 	$log .= "Current level IDs: " . ( ! empty( $level_ids ) ? implode( ', ', $level_ids ) : 'none' ) . ". ";
 
-	// If the user has no membership levels and is not already a subscriber, bail.
+	// If the user has no membership levels and we have no stored subscriber ID,
+	// try to find an existing MailerLite contact by email (e.g. contacts imported
+	// directly into MailerLite) so we can still remove PMPro-controlled groups.
 	$subscriber_id = get_user_meta( $user_id, 'pmpromailerlite_subscriber_id', true );
 	if ( empty( $level_ids ) && empty( $subscriber_id ) ) {
-		$log .= "User has no membership levels and is not a subscriber. No action taken. ";
-		pmpromailerlite_debug_log( $log );
-		return;
+		global $wpdb;
+		$unsubscribe = isset( $options['unsubscribe'] ) ? $options['unsubscribe'] : 'yes';
+
+		// Only look up users who have held a membership before, to avoid an API call for every non-member profile update.
+		$had_level = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT 1 FROM {$wpdb->pmpro_memberships_users} WHERE user_id = %d LIMIT 1",
+				$user_id
+			)
+		);
+
+		if ( ! $update_groups || 'yes' !== $unsubscribe || ! $had_level ) {
+			$log .= "User has no membership levels and no stored subscriber ID. No action taken. ";
+			pmpromailerlite_debug_log( $log );
+			return;
+		}
+
+		$existing = $api->get_subscriber( $user->user_email );
+		if ( is_wp_error( $existing ) || empty( $existing['data']['id'] ) ) {
+			$log .= is_wp_error( $existing )
+				? "Subscriber lookup by email failed or not found: " . $existing->get_error_message() . ". No action taken. "
+				: "No MailerLite subscriber found for this email. No action taken. ";
+			pmpromailerlite_debug_log( $log );
+			return;
+		}
+
+		$subscriber_id = $existing['data']['id'];
+		update_user_meta( $user_id, 'pmpromailerlite_subscriber_id', $subscriber_id );
+		$log .= "Found existing MailerLite subscriber {$subscriber_id} by email. ";
 	}
 
 	// ------------------------------------------------------------------
