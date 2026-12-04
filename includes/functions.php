@@ -125,7 +125,7 @@ function pmpromailerlite_sync_subscriber_for_user( $user_id, $update_groups = tr
 		$unsubscribe = isset( $options['unsubscribe'] ) ? $options['unsubscribe'] : 'yes';
 
 		// Only look up users who have held a membership before, to avoid an API call for every non-member profile update.
-		$had_level = $wpdb->get_var(
+		$had_level = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->prepare(
 				"SELECT 1 FROM {$wpdb->pmpro_memberships_users} WHERE user_id = %d LIMIT 1",
 				$user_id
@@ -133,7 +133,7 @@ function pmpromailerlite_sync_subscriber_for_user( $user_id, $update_groups = tr
 		);
 
 		if ( ! $update_groups || 'yes' !== $unsubscribe || ! $had_level ) {
-			$log .= "User has no membership levels and no stored subscriber ID. No action taken. ";
+			$log .= 'User has no membership levels and no stored subscriber ID. No action taken. ';
 			pmpromailerlite_debug_log( $log );
 			return;
 		}
@@ -141,8 +141,8 @@ function pmpromailerlite_sync_subscriber_for_user( $user_id, $update_groups = tr
 		$existing = $api->get_subscriber( $user->user_email );
 		if ( is_wp_error( $existing ) || empty( $existing['data']['id'] ) ) {
 			$log .= is_wp_error( $existing )
-				? "Subscriber lookup by email failed or not found: " . $existing->get_error_message() . ". No action taken. "
-				: "No MailerLite subscriber found for this email. No action taken. ";
+				? 'Subscriber lookup by email failed or not found: ' . $existing->get_error_message() . '. No action taken. '
+				: 'No MailerLite subscriber found for this email. No action taken. ';
 			pmpromailerlite_debug_log( $log );
 			return;
 		}
